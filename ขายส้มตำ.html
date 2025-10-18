@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ร้านตำแซ่บ — ร้านส้มตำออนไลน์</title>
+  <style>
+    :root{--bg:#fff7ed;--primary:#ef4444;--muted:#6b7280;--card:#fff;--glass:rgba(0,0,0,0.04);--radius:12px}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter, 'Noto Sans Thai', system-ui, sans-serif;background:linear-gradient(180deg,#fff 0%,#fff7ed 100%);color:#111}
+    .wrap{max-width:1100px;margin:28px auto;padding:18px}
+
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    h1{margin:0;font-size:20px;color:var(--primary)}
+    .subtitle{color:var(--muted);font-size:13px}
+
+    .main{display:grid;grid-template-columns:1fr 360px;gap:18px;margin-top:18px}
+    .menu{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+
+    .card{background:var(--card);border-radius:var(--radius);padding:12px;box-shadow:0 6px 18px rgba(15,23,42,0.06)}
+    .item{display:flex;gap:12px;align-items:center}
+    .thumb{width:72px;height:72px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:32px;background:var(--glass)}
+    .info{flex:1}
+    .name{font-weight:700}
+    .desc{color:var(--muted);font-size:13px}
+    .price{font-weight:800;color:var(--primary)}
+
+    .actions{display:flex;gap:8px;align-items:center}
+    .btn{background:var(--primary);color:#fff;border:none;padding:8px 10px;border-radius:10px;cursor:pointer}
+    .btn.ghost{background:transparent;color:var(--primary);border:1px solid rgba(239,68,68,0.12)}
+
+    /* cart */
+    .cart{position:sticky;top:18px}
+    .cart-list{max-height:420px;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:8px}
+    .cart-row{display:flex;align-items:center;gap:8px}
+    .qty{display:inline-flex;align-items:center;gap:6px;background:#f8fafc;padding:4px 6px;border-radius:8px}
+
+    .tot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-weight:700;font-size:18px}
+
+    /* checkout modal */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.45)}
+    .modal.open{display:flex}
+    .modal .panel{width:420px;background:var(--card);padding:16px;border-radius:12px}
+    label{display:block;font-size:13px;margin-top:8px;color:var(--muted)}
+    input,select,textarea{width:100%;padding:8px;margin-top:6px;border-radius:8px;border:1px solid #e6eef8}
+    .small{font-size:13px;color:var(--muted)}
+
+    footer{margin-top:20px;text-align:center;color:var(--muted);font-size:13px}
+
+    @media(max-width:880px){.main{grid-template-columns:1fr}.menu{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>ส้มตำยายขิม </h1>
+        <div class="subtitle">เลือกเมนู ใส่จำนวน รวมยอด แล้วกดจ่าย </div>
+      </div>
+      <div>
+        <button id="viewOrders" class="btn ghost">ดูออเดอร์ที่บันทึก</button>
+      </div>
+    </header>
+
+    <div class="main">
+      <section>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="small">เมนูยอดนิยม</div>
+            <div class="small">ส้มตำแบบไทยอีสาน</div>
+          </div>
+          <div class="menu" id="menu"></div>
+        </div>
+      </section>
+
+      <aside class="cart card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:800">ตะกร้าสินค้า</div>
+          <div class="small" id="cartCount">0 ชิ้น</div>
+        </div>
+
+        <div class="cart-list" id="cartList"></div>
+
+        <div class="tot"><div>ยอดรวม</div><div id="total">0 ฿</div></div>
+
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button id="checkoutBtn" class="btn" style="flex:1" disabled>ไปชำระ</button>
+          <button id="clearBtn" class="btn ghost">ล้าง</button>
+        </div>
+      </aside>
+    </div>
+
+    <footer>© ตำแซ่บ )</footer>
+  </div>
+
+  <!-- modal checkout -->
+  <div class="modal" id="modal">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:800">ชำระเงิน</div>
+        <button id="closeModal" class="btn ghost">ปิด</button>
+      </div>
+      <div class="small" style="margin-top:6px">ยอดที่ต้องชำระ: <strong id="modalTotal">0 ฿</strong></div>
+
+      <label>ชื่อผู้สั่ง</label>
+      <input id="custName" placeholder="ชื่อ-นามสกุล" />
+      <label>เบอร์โทร</label>
+      <input id="custPhone" placeholder="08x-xxx-xxxx" />
+      <label>ที่อยู่ (ถ้ามี)</label>
+      <textarea id="custAddr" rows="2" placeholder="เช่น ซ.สุขุมวิท 50"></textarea>
+
+      <label>วิธีการชำระ</label>
+      <select id="payMethod">
+        <option value="cod">เก็บเงินปลายทาง (COD)</option>
+        <option value="card">บัตรเครดิต (จำลอง)</option>
+      </select>
+
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button id="payNow" class="btn" style="flex:1">ชำระเงิน</button>
+        <button id="cancelPay" class="btn ghost">ยกเลิก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- orders viewer modal -->
+  <div class="modal" id="ordersModal">
+    <div class="panel" style="max-height:70vh;overflow:auto">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:800">รายการที่บันทึก</div>
+        <button id="closeOrders" class="btn ghost">ปิด</button>
+      </div>
+      <div id="ordersList" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+<script>
+// ข้อมูลเมนูตัวอย่าง
+const MENU = [
+  {id:'t1',name:'ส้มตำไทย',price:45,desc:'ใส่ถั่วและมะเขือเทศ'},
+  {id:'t2',name:'ส้มตำปูปลาร้า',price:60,desc:'รสจัดจ้าน'},
+  {id:'t3',name:'ส้มตำปู',price:65,desc:'ปูเค็มเต็มคำ'},
+  {id:'t4',name:'ส้มตำลาว',price:50,desc:'ใส่ปลาร้าแบบลาว'},
+  {id:'t5',name:'ตำแตง',price:40,desc:'ตำแตงสดๆ'},
+  {id:'t6',name:'ส้มตำปูม้า',price:120,desc:'พรีเมียม'},
+  {id:'t7',name:'ตำผลไม้',price:70,desc:'รสหวานเปรี้ยว'},
+  {id:'t8',name:'ส้มตำไทยใส่ไก่ย่าง',price:90,desc:'มีไก่ย่างหอมๆ'}
+];
+
+const menuEl = document.getElementById('menu');
+const cartList = document.getElementById('cartList');
+const totalEl = document.getElementById('total');
+const cartCount = document.getElementById('cartCount');
+const checkoutBtn = document.getElementById('checkoutBtn');
+const clearBtn = document.getElementById('clearBtn');
+
+const modal = document.getElementById('modal');
+const modalTotal = document.getElementById('modalTotal');
+const closeModal = document.getElementById('closeModal');
+const payNow = document.getElementById('payNow');
+const cancelPay = document.getElementById('cancelPay');
+
+const viewOrders = document.getElementById('viewOrders');
+const ordersModal = document.getElementById('ordersModal');
+const closeOrders = document.getElementById('closeOrders');
+const ordersList = document.getElementById('ordersList');
+
+let cart = JSON.parse(localStorage.getItem('somtam_cart')||'{}');
+let orders = JSON.parse(localStorage.getItem('somtam_orders')||'[]');
+
+function renderMenu(){
+  menuEl.innerHTML = '';
+  MENU.forEach(m=>{
+    const div = document.createElement('div'); div.className='card item';
+    div.innerHTML = `
+      <div class="thumb">🥗</div>
+      <div class="info">
+        <div class="name">${m.name} <span class="price">${m.price} ฿</span></div>
+        <div class="desc">${m.desc}</div>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" data-add="${m.id}">เพิ่ม</button>
+      </div>
+    `;
+    menuEl.appendChild(div);
+  });
+}
+
+function saveCart(){ localStorage.setItem('somtam_cart', JSON.stringify(cart)); }
+function saveOrders(){ localStorage.setItem('somtam_orders', JSON.stringify(orders)); }
+
+function addToCart(id){ cart[id] = (cart[id]||0)+1; saveCart(); renderCart(); }
+function removeFromCart(id){ delete cart[id]; saveCart(); renderCart(); }
+function changeQty(id, qty){ if (qty<=0) removeFromCart(id); else { cart[id]=qty; saveCart(); renderCart(); } }
+
+function calcTotal(){ let total=0, count=0; Object.entries(cart).forEach(([id,qty])=>{ const m = MENU.find(x=>x.id===id); if (m){ total += m.price*qty; count += qty; }}); return {total,count}; }
+
+function renderCart(){ cartList.innerHTML = ''; const {total,count} = calcTotal();
+  cartCount.textContent = count + ' ชิ้น'; totalEl.textContent = total + ' ฿';
+  checkoutBtn.disabled = count===0;
+  Object.entries(cart).forEach(([id,qty])=>{
+    const m = MENU.find(x=>x.id===id); if (!m) return;
+    const row = document.createElement('div'); row.className='cart-row';
+    row.innerHTML = `
+      <div style="flex:1">${m.name} <div class="small">${m.price} ฿</div></div>
+      <div class="qty">
+        <button data-dec="${id}" class="btn ghost">-</button>
+        <div>${qty}</div>
+        <button data-inc="${id}" class="btn ghost">+</button>
+      </div>
+      <div style="width:56px;text-align:right;font-weight:700">${m.price*qty} ฿</div>
+    `;
+    cartList.appendChild(row);
+  });
+}
+
+// event delegation
+menuEl.addEventListener('click', e=>{ const id = e.target.dataset.add; if (id) addToCart(id); });
+cartList.addEventListener('click', e=>{
+  if (e.target.dataset.inc) changeQty(e.target.dataset.inc, (cart[e.target.dataset.inc]||0)+1);
+  if (e.target.dataset.dec) changeQty(e.target.dataset.dec, (cart[e.target.dataset.dec]||0)-1);
+});
+clearBtn.addEventListener('click', ()=>{ if (confirm('ล้างตะกร้าหรือไม่?')){ cart={}; saveCart(); renderCart(); } });
+
+checkoutBtn.addEventListener('click', ()=>{
+  const {total} = calcTotal(); modalTotal.textContent = total + ' ฿'; modal.classList.add('open');
+});
+closeModal.addEventListener('click', ()=> modal.classList.remove('open'));
+cancelPay.addEventListener('click', ()=> modal.classList.remove('open'));
+
+payNow.addEventListener('click', ()=>{
+  const name = document.getElementById('custName').value.trim();
+  const phone = document.getElementById('custPhone').value.trim();
+  const addr = document.getElementById('custAddr').value.trim();
+  const payMethod = document.getElementById('payMethod').value;
+  const {total} = calcTotal();
+  if (!name || !phone){ alert('กรุณาระบุชื่อและเบอร์โทร'); return; }
+
+  // สร้างออเดอร์
+  const order = { id: 'ORD'+Date.now(), time: new Date().toISOString(), items: JSON.parse(JSON.stringify(cart)), total, customer:{name,phone,addr}, method:payMethod };
+
+  // ถ้าเลือก card จะ "จำลอง" การชำระ (สามารถเปลี่ยนเป็นการ integrate ตัวจริงได้ภายหลัง)
+  if (payMethod === 'card'){
+    // จำลอง delay การชำระ
+    payNow.disabled = true; payNow.textContent = 'กำลังเชื่อมต่อ...';
+    setTimeout(()=>{
+      order.paid = true; orders.unshift(order); saveOrders(); payNow.disabled=false; payNow.textContent='ชำระเงิน';
+      modal.classList.remove('open'); cart={}; saveCart(); renderCart(); alert('ชำระเงินสำเร็จ ขอบคุณที่สั่งซื้อ!');
+    }, 1000);
+  } else {
+    order.paid = false; orders.unshift(order); saveOrders(); modal.classList.remove('open'); cart={}; saveCart(); renderCart(); alert('สั่งซื้อสำเร็จ ร้านจะติดต่อกลับเร็วๆ นี้');
+  }
+});
+
+// orders viewer
+viewOrders.addEventListener('click', ()=>{ renderOrders(); ordersModal.classList.add('open'); });
+closeOrders.addEventListener('click', ()=> ordersModal.classList.remove('open'));
+function renderOrders(){ ordersList.innerHTML = '';
+  if (orders.length===0) ordersList.innerHTML = '<div class="small">ยังไม่มีออเดอร์</div>';
+  orders.forEach(o=>{
+    const div = document.createElement('div'); div.className='card'; div.style.marginTop='8px';
+    let html = `<div style="display:flex;justify-content:space-between"><div><strong>${o.id}</strong><div class="small">${new Date(o.time).toLocaleString()}</div></div><div><strong>${o.total} ฿</strong></div></div>`;
+    html += '<div class="small" style="margin-top:6px">รายการ:';
+    Object.entries(o.items).forEach(([id,qty])=>{ const m = MENU.find(x=>x.id===id); if (m) html += `<div>${m.name} x ${qty}</div>`; });
+    html += '</div>';
+    html += `<div class="small" style="margin-top:6px">ลูกค้า: ${o.customer.name} ${o.customer.phone} ${o.customer.addr||''}</div>`;
+    html += `<div class="small">วิธีชำระ: ${o.method} | ชำระแล้ว: ${o.paid? 'ใช่':'ไม่'}</div>`;
+    div.innerHTML = html; ordersList.appendChild(div);
+  });
+}
+
+// init
+renderMenu(); renderCart();
+
+</script>
+</body>
+</html>
